@@ -17,6 +17,7 @@ export enum LogAction {
 
   // App
   HandleRequest = "HandleRequest",
+  ValidateRequest = "ValidateRequest",
 
   // Notes
   CreateNote = "CreateNote",

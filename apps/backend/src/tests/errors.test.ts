@@ -1,4 +1,4 @@
-import { send, signOut } from "./harness";
+import { send, signInAs, signOut, testClerkId } from "./harness";
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import * as Schemas from "@app/schemas";
@@ -19,16 +19,28 @@ describe("errors", () => {
     await db.$client.end();
 
     const note = await new NotesDAL(db).getNoteDetails({ publicId: "any", userId: 1 });
-    expect(Utility.statusFor(note)).toBe(500);
+    expect(Utility.statusFor(note, 200)).toBe(500);
     // checkAuth would otherwise take it for a new user
     await expect(new UsersRepo(db).findUserId({ clerkId: "any" })).rejects.toThrow();
+  });
+
+  it("answers 400 with the field that broke a rule", async () => {
+    signInAs(testClerkId());
+    const res = await send("/notes", "POST", { note: { title: " " } });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({
+      isSuccess: false,
+      code: Schemas.ApiErrorCodeEnum.ValidationFailed,
+      issues: [{ path: "note.title", message: "Enter a title" }],
+    });
   });
 
   it("maps a response to its status", () => {
     const { NotFound } = Schemas.ApiErrorCodeEnum;
     expect(Utility.statusFor({ isSuccess: true }, 201)).toBe(201);
-    expect(Utility.statusFor({ isSuccess: false, code: NotFound })).toBe(404);
-    expect(Utility.statusFor({ isSuccess: false })).toBe(500);
+    expect(Utility.statusFor({ isSuccess: false, code: NotFound }, 200)).toBe(404);
+    expect(Utility.statusFor({ isSuccess: false }, 200)).toBe(500);
   });
 
   it("picks the primary email, not the first", () => {

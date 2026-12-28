@@ -6,4 +6,5 @@ build
 pnpm-lock.yaml
 routeTree.gen.ts
 worker-configuration.d.ts
+apps/backend/openapi.json
 apps/backend/src/db/migrations

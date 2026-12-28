@@ -32,7 +32,7 @@
 
 Monorepo (pnpm workspaces): `apps/web` (TanStack Start, React 19, Cloudflare Workers) · `apps/backend` (Hono, Drizzle, Neon Postgres via Cloudflare Hyperdrive) · `packages/schemas` (Zod schemas + types, source of truth for all types — never duplicate one in an app).
 
-**Approved packages — don't introduce alternatives:** routing `@tanstack/react-router`+`react-start` · server state `@tanstack/react-query` · client state `zustand` · forms `@tanstack/react-form` (not react-hook-form) · validation `zod` v4 · UI `shadcn/ui` in `src/shadcn/ui/` + Tailwind v4 · calendar `react-day-picker` (only through shadcn's `Calendar`) · icons `@phosphor-icons/react` · auth `@clerk/tanstack-react-start` (web) / `@clerk/backend` (worker) · HTTP `hono` v4 + `@hono/zod-validator` · ORM `drizzle-orm` + `postgres` (postgres.js, `drizzle-orm/postgres-js`) through Hyperdrive → Neon · logging `@logtape/logtape` via `AppLogger` (never `console.log`) · errors Sentry · tests Vitest + RTL.
+**Approved packages — don't introduce alternatives:** routing `@tanstack/react-router`+`react-start` · server state `@tanstack/react-query` · client state `zustand` · forms `@tanstack/react-form` (not react-hook-form) · validation `zod` v4 · UI `shadcn/ui` in `src/shadcn/ui/` + Tailwind v4 · calendar `react-day-picker` (only through shadcn's `Calendar`) · icons `@phosphor-icons/react` · auth `@clerk/tanstack-react-start` (web) / `@clerk/backend` (worker) · HTTP `hono` v4 + `@hono/zod-openapi` · ORM `drizzle-orm` + `postgres` (postgres.js, `drizzle-orm/postgres-js`) through Hyperdrive → Neon · logging `@logtape/logtape` via `AppLogger` (never `console.log`) · errors Sentry · tests Vitest + RTL.
 
 Before using any third-party API: check the installed version in `package.json`, read its file under `llm-context/`, and use context7 if still unclear. Never code against training-data memory of a library.
 
@@ -40,7 +40,7 @@ Before using any third-party API: check the installed version in `package.json`,
 
 1. `packages/schemas/src/<feature>/` — `<Feature>Common.ts`, `ApiRequest.ts`, `ApiResponse.ts`, `DALRequest.ts`, `DALResponse.ts` (raw rows; the Repo maps them to the `ApiResponse` shapes), `index.ts`; export from `packages/schemas/src/index.ts`. Add `LogCategory`/`LogAction` entries in `log.ts`. Status fields get the Status Enum Pattern (below).
 2. `apps/backend/src/db/tables.ts` — add the table (see DB Tables below), then `pnpm --filter backend db:generate` immediately, commit the migration with the schema change.
-3. `data-access-layer/<Feature>DAL.ts` → `repositories/<Feature>Repo.ts` → `routes/<Feature>Routes.ts`, mounted in `apps/backend/src/index.ts`. Test it in `apps/backend/src/tests/<feature>.test.ts` (import `./harness` first), always including that another user can't read, change or delete the row; add the table to `deleteTestUsers`.
+3. `data-access-layer/<Feature>DAL.ts` → `repositories/<Feature>Repo.ts` → `routes/<Feature>Routes.ts`, mounted in `apps/backend/src/app.ts`. Test it in `apps/backend/src/tests/<feature>.test.ts` (import `./harness` first), always including that another user can't read, change or delete the row; add the table to `deleteTestUsers`. Then `pnpm --filter backend openapi:generate`, and commit the spec with the route.
 4. `apps/web/src/routes/_authenticated/<feature>/` — `-data.ts`, `index.tsx`, `new/index.tsx` and `$id/index.tsx` if applicable, `-Component.tsx` co-located (prefixed `-`).
 
 **Layers never skip or reverse:** Routes → Repo → DAL → DB (`pnpm lint` checks it).
@@ -58,7 +58,7 @@ Before using any third-party API: check the installed version in `package.json`,
 - **DB tables**: `pgTable` aliased `table`; camelCase in code, `snake_case` in DB; `id` as `t.integer().primaryKey().generatedAlwaysAsIdentity()`; timestamps as `t.timestamp({ mode: "date", withTimezone: true })`; `createdAt` notNull, `updatedAt` and `deletedAt` nullable; a per-user table has `userId` → `users.id` (never the Clerk id); index every FK; unique-index `publicId` and any other unique field.
 - **DAL**: class, ctor takes the request's `db`. Every method takes `(params, tx?: DbExecutor)`, runs on `tx ?? this.db`, inits `{ isSuccess: false }`, and in its catch returns `failed(…)`; a missing row returns `notFound(…)` (`dalResponses.ts`). Every query filters by `userId` and leaves deleted rows out. On update, `undefined` leaves a field unchanged and `null` clears it.
 - **Repo**: business logic lives here, not in the DAL; maps rows to API shapes. Writes that must succeed together run in one `db.transaction`, throwing `TxRollbackError` when a step fails (`apps/backend/src/tests/transactions.test.ts`).
-- **Routes**: `checkAuth` first, then `zValidator`. `new <Feature>Repo(c.get("db"))`, `c.get("userId")` for the user, `Utility.statusFor(response)` for the status. A new kind of failure gets a code in `ApiErrorCodeEnum` and its case there.
+- **Routes**: a router is `OpenApiProvider.createRouter()`; every route is a `createRoute` with a stable `operationId`, a `summary`, `security`, `checkAuth`, and its request and response schemas, so the API documentation can't miss one. Response schemas are Zod in `<Feature>ApiResponse.ts` with `.meta({ id })`; dates are ISO strings. `new <Feature>Repo(c.get("db"))`, `c.get("userId")` for the user, `Utility.statusFor(response)` for the status. A new kind of failure gets a code in `ApiErrorCodeEnum` and its case there.
 - **Frontend `-data.ts`**: `Queries` class with hierarchical keys (`keys.all()` invalidates every detail). `setQueryData` on update, an Undo toast on delete, `mutateAsync` when the caller must await, `mutate` otherwise. Every mutation needs a non-empty `onError` (toast).
 - **Frontend pages**: `useAuth()` at page level, every state in `docs/ux.md` (read it before any UI work), all requests through `apiClient`.
 - **Routes needing user data** live under `_authenticated/` — always.
@@ -81,7 +81,7 @@ Before using any third-party API: check the installed version in `package.json`,
 - A colour outside the theme tokens
 - Installing a package without asking, or one with a native browser API equivalent
 - Disabling an ESLint rule inline without asking
-- A schema change without immediately running `db:generate`
+- A schema change without immediately running `db:generate`, or a route change without `openapi:generate`
 - A mutation with an absent or empty `onError`
 - `npm`/`yarn` — `pnpm` always
 
@@ -100,6 +100,7 @@ pnpm --filter web test
 pnpm --filter backend test            # needs TEST_DATABASE_URL in apps/backend/.env
 pnpm --filter backend db:generate --name <change> # generate migration after schema change
 pnpm --filter backend db:migrate      # apply migrations to DATABASE_URL (Neon)
+pnpm --filter backend openapi:generate # rewrite apps/backend/openapi.json after a route or schema change
 pnpm --filter backend db:migrate:test # apply migrations to TEST_DATABASE_URL (Neon test branch)
 ```
 

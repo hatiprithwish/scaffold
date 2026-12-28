@@ -14,8 +14,7 @@ export class NotesQueries {
   static list(getToken: () => Promise<string | null>) {
     return queryOptions({
       queryKey: NotesQueries.keys.all(),
-      queryFn: ({ signal }) =>
-        apiClient<Schemas.GetNotesApiResponse>("/notes", getToken, { signal }),
+      queryFn: ({ signal }) => apiClient<Schemas.NotesApiResponse>("/notes", getToken, { signal }),
     });
   }
 
@@ -23,7 +22,7 @@ export class NotesQueries {
     return queryOptions({
       queryKey: NotesQueries.keys.detail(publicId),
       queryFn: ({ signal }) =>
-        apiClient<Schemas.GetNoteApiResponse>(`/notes/${publicId}`, getToken, {
+        apiClient<Schemas.NoteApiResponse>(`/notes/${publicId}`, getToken, {
           signal,
         }),
     });
@@ -36,7 +35,7 @@ export function useCreateNote() {
 
   return useMutation({
     mutationFn: (body: Schemas.CreateNoteApiRequest) =>
-      apiClient<Schemas.CreateNoteApiResponse>("/notes", getToken, {
+      apiClient<Schemas.NoteApiResponse>("/notes", getToken, {
         method: "POST",
         body: JSON.stringify(body),
       }),
@@ -57,7 +56,7 @@ export function useUpdateNote() {
 
   return useMutation({
     mutationFn: ({ publicId, body }: { publicId: string; body: Schemas.UpdateNoteApiRequest }) =>
-      apiClient<Schemas.UpdateNoteApiResponse>(`/notes/${publicId}`, getToken, {
+      apiClient<Schemas.NoteApiResponse>(`/notes/${publicId}`, getToken, {
         method: "PATCH",
         body: JSON.stringify(body),
       }),
@@ -105,7 +104,7 @@ export function useRestoreNote() {
 
   return useMutation({
     mutationFn: (publicId: string) =>
-      apiClient<Schemas.RestoreNoteApiResponse>(`/notes/${publicId}/restore`, getToken, {
+      apiClient<Schemas.NoteApiResponse>(`/notes/${publicId}/restore`, getToken, {
         method: "POST",
       }),
     onSuccess: async () => {
