@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Format, lint, typecheck, docs, web tests
+    name: Format, lint, typecheck, docs, API spec, web tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -42,4 +42,5 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm docs:check
+      - run: pnpm --filter backend openapi:check
       - run: pnpm --filter web test

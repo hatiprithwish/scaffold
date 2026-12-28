@@ -9,11 +9,18 @@ export default class UsersRepo {
     this.dal = new UsersDAL(db);
   }
 
-  private toApiResponse(result: Schemas.UserDALResponse): Schemas.GetUserDetailsApiResponse {
+  private toApiResponse(result: Schemas.UserDALResponse): Schemas.UserApiResponse {
     const { user, ...response } = result;
     if (!user) return response;
     const { id: _id, ...view } = user;
-    return { ...response, user: view };
+    return {
+      ...response,
+      user: {
+        ...view,
+        createdAt: user.createdAt.toISOString(),
+        updatedAt: user.updatedAt?.toISOString() ?? null,
+      },
+    };
   }
 
   // DEV_NOTE: For checkAuth. null = no such user yet; a database failure throws, so it is never mistaken for a new user.
@@ -30,7 +37,7 @@ export default class UsersRepo {
     return result.user.id;
   }
 
-  async syncClerkUser(params: Schemas.UserBase): Promise<Schemas.SyncClerkUserApiResponse> {
+  async syncClerkUser(params: Schemas.UserBase): Promise<Schemas.UserApiResponse> {
     return this.toApiResponse(await this.dal.upsertUser(params));
   }
 

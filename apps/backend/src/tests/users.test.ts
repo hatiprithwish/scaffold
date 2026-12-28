@@ -10,7 +10,7 @@ describe("users", () => {
   it("creates the user on the first request, with the primary email", async () => {
     signInAs(USER);
     const res = await send("/users/me");
-    const { user } = await res.json<Schemas.GetUserDetailsApiResponse>();
+    const { user } = await res.json<Schemas.UserApiResponse>();
 
     expect(res.status).toBe(200);
     expect(user).toMatchObject({ clerkId: USER, email: `${USER}@example.com` });
@@ -19,9 +19,9 @@ describe("users", () => {
 
   it("syncs the same user again instead of making a second one", async () => {
     signInAs(USER);
-    const before = await (await send("/users/me")).json<Schemas.GetUserDetailsApiResponse>();
+    const before = await (await send("/users/me")).json<Schemas.UserApiResponse>();
     const res = await send("/users/clerk-sync", "POST");
-    const after = await res.json<Schemas.SyncClerkUserApiResponse>();
+    const after = await res.json<Schemas.UserApiResponse>();
 
     expect(res.status).toBe(200);
     expect(after.user?.publicId).toBe(before.user?.publicId);

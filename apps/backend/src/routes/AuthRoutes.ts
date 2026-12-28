@@ -1,13 +1,27 @@
-import { Hono } from "hono";
+import { createRoute } from "@hono/zod-openapi";
 import checkAuth from "@/middlewares/AuthMiddleware";
-import type AppContext from "@/config/AppContext";
 import ClerkProvider from "@/providers/clerk";
 import AppLogger from "@/providers/logger";
+import OpenApiProvider from "@/providers/openApi";
 import * as Schemas from "@app/schemas";
 
-const AuthRoutes = new Hono<AppContext>();
+const AuthRoutes = OpenApiProvider.createRouter();
 
-AuthRoutes.post("/sign-out", checkAuth, async (c) => {
+const signOutRoute = createRoute({
+  method: "post",
+  path: "/sign-out",
+  operationId: "signOut",
+  summary: "End the current session",
+  tags: ["Auth"],
+  security: OpenApiProvider.SECURITY,
+  middleware: checkAuth,
+  responses: {
+    200: OpenApiProvider.json(Schemas.ZApiResponse, "Signed out."),
+    ...OpenApiProvider.ERROR_RESPONSES,
+  },
+});
+
+AuthRoutes.openapi(signOutRoute, async (c) => {
   const sessionId = c.get("clerkSessionId");
   const userId = c.get("clerkUserId");
 

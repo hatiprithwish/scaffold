@@ -29,6 +29,6 @@ it("undoes the first write when the second one fails", async () => {
     await expect(run).rejects.toBeInstanceOf(TxRollbackError);
   });
 
-  const { notes } = await (await send("/notes")).json<Schemas.GetNotesApiResponse>();
+  const { notes } = await (await send("/notes")).json<Schemas.NotesApiResponse>();
   expect(notes).toEqual([]);
 });

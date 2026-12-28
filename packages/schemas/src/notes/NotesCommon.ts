@@ -33,13 +33,18 @@ export const ZNote = ZNoteBase.extend({
   userId: z.number(),
   status: z.enum(NoteStatusIntEnum),
   createdAt: z.date(),
-  updatedAt: z.date().nullable().optional(),
+  updatedAt: z.date().nullable(),
   deletedAt: z.date().nullable(),
 });
 export type Note = z.infer<typeof ZNote>;
 
-// API response shape — includes both int and label; internal ids are structurally omitted
-export type NoteWithStatus = Omit<Note, "id" | "userId" | "deletedAt"> & {
-  noteStatus: NoteStatusIntEnum;
-  noteStatusLabel: NoteStatusLabelEnum;
-};
+// API response shape — both int and label, ISO strings for dates; internal fields are structurally omitted
+export const ZNoteWithStatus = ZNote.omit({ id: true, userId: true, deletedAt: true })
+  .extend({
+    noteStatus: z.enum(NoteStatusIntEnum),
+    noteStatusLabel: z.enum(NoteStatusLabelEnum),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime().nullable(),
+  })
+  .meta({ id: "Note" });
+export type NoteWithStatus = z.infer<typeof ZNoteWithStatus>;

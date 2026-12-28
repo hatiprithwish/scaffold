@@ -22,5 +22,15 @@ export interface User extends UserBase {
   updatedAt: Date | null;
 }
 
-// API response shape
-export type UserView = Omit<User, "id">;
+// API response shape — no internal id, ISO strings for dates
+export const ZUserView = z
+  .object({
+    publicId: z.string(),
+    clerkId: z.string(),
+    email: z.string(),
+    role: ZUserRoleEnum,
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime().nullable(),
+  })
+  .meta({ id: "User" });
+export type UserView = z.infer<typeof ZUserView>;

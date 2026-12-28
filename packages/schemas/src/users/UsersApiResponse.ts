@@ -1,10 +1,8 @@
-import type { UserView } from "./UsersCommon";
-import type { ApiResponse } from "../common";
+import type { z } from "zod";
+import { ZApiResponse } from "../common";
+import { ZUserView } from "./UsersCommon";
 
-export interface SyncClerkUserApiResponse extends ApiResponse {
-  user?: UserView;
-}
-
-export interface GetUserDetailsApiResponse extends ApiResponse {
-  user?: UserView;
-}
+export const ZUserApiResponse = ZApiResponse.extend({
+  user: ZUserView.optional(),
+}).meta({ id: "UserApiResponse" });
+export type UserApiResponse = z.infer<typeof ZUserApiResponse>;

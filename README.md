@@ -89,7 +89,7 @@ pnpm dev
 - Neon — Serverless PostgreSQL
 - Cloudflare Hyperdrive — Connection pooling between Workers and Neon
 - postgres (postgres.js) — PostgreSQL driver used through Hyperdrive
-- @hono/zod-validator — Zod schema validator middleware for Hono
+- @hono/zod-openapi — Request validation and API documentation from the same Zod schemas (served at `/openapi.json`)
 - @clerk/backend — Clerk backend SDK for token verification
 - @logtape/logtape — Structured logging
 - @logtape/hono — Hono integration for LogTape
