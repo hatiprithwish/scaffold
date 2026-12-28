@@ -1,4 +1,3 @@
-import type { NullableDALFields } from "../common";
 import type { Note, NoteBase } from "./NotesCommon";
 
 export type CreateNoteDALRequest = NoteBase & Pick<Note, "userId">;
@@ -8,6 +7,5 @@ export type FindNoteDALRequest = Pick<Note, "publicId" | "userId">;
 
 export type GetNotesDALRequest = Pick<Note, "userId">;
 
-// Only user-editable fields; updatedAt is set by the DAL, status is not updatable via this path
-export type UpdateNoteDALRequest = FindNoteDALRequest &
-  NullableDALFields<Pick<Note, "title" | "body">>;
+// Only user-editable fields. undefined leaves a field unchanged; null clears a nullable one.
+export type UpdateNoteDALRequest = FindNoteDALRequest & Partial<NoteBase>;

@@ -1,4 +1,4 @@
-import z from "zod";
+import { z } from "zod";
 
 export enum NoteStatusIntEnum {
   Draft = 1,
@@ -20,25 +20,26 @@ export const NOTE_STATUS_LABEL_MAP: Record<NoteStatusIntEnum, NoteStatusLabelEnu
 
 // Create Note Body
 export const ZNoteBase = z.object({
-  title: z.string(),
+  title: z.string().trim().min(1, "Enter a title"),
   body: z.string().nullable().optional(),
 });
 export type NoteBase = z.infer<typeof ZNoteBase>;
 
 // Whole Note Body — DB shape (status stored as integer)
-// DEV_NOTE: id is the internal autoincrement PK — used by DAL/Repo for joins only, NEVER sent to a client
+// DEV_NOTE: id and userId are internal PKs — used by DAL/Repo only, NEVER sent to a client
 export const ZNote = ZNoteBase.extend({
   id: z.number(),
   publicId: z.string(),
-  userId: z.string(),
-  status: z.nativeEnum(NoteStatusIntEnum),
+  userId: z.number(),
+  status: z.enum(NoteStatusIntEnum),
   createdAt: z.date(),
   updatedAt: z.date().nullable().optional(),
+  deletedAt: z.date().nullable(),
 });
 export type Note = z.infer<typeof ZNote>;
 
-// API response shape — includes both int and label; id is structurally omitted, publicId is client-facing
-export type NoteWithStatus = Omit<Note, "id"> & {
+// API response shape — includes both int and label; internal ids are structurally omitted
+export type NoteWithStatus = Omit<Note, "id" | "userId" | "deletedAt"> & {
   noteStatus: NoteStatusIntEnum;
   noteStatusLabel: NoteStatusLabelEnum;
 };

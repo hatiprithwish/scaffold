@@ -3,18 +3,10 @@ import type { Note } from "./NotesCommon";
 
 // DAL responses carry raw DB rows (status as int, includes internal id).
 // The Repo maps these to NoteWithStatus before they reach a client.
-export interface CreateNoteDALResponse extends ApiResponse {
+export interface NoteDALResponse extends ApiResponse {
   note?: Note;
 }
 
-export interface GetNoteDALResponse extends ApiResponse {
-  note?: Note;
-}
-
-export interface GetNotesDALResponse extends ApiResponse {
+export interface NotesDALResponse extends ApiResponse {
   notes?: Note[];
-}
-
-export interface UpdateNoteDALResponse extends ApiResponse {
-  note?: Note;
 }

@@ -13,8 +13,14 @@ export interface UserBase {
   role: UserRoleEnum;
 }
 
+// Whole user row — DB shape
+// DEV_NOTE: id is the internal PK every per-user table references — NEVER sent to a client
 export interface User extends UserBase {
+  id: number;
   publicId: string;
   createdAt: Date;
-  updatedAt?: Date | null;
+  updatedAt: Date | null;
 }
+
+// API response shape
+export type UserView = Omit<User, "id">;

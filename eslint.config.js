@@ -13,6 +13,7 @@ export default tseslint.config(
       "**/.output/**",
       "**/build/**",
       "**/.wrangler/**",
+      "**/routeTree.gen.ts",
     ],
   },
   {
@@ -22,8 +23,11 @@ export default tseslint.config(
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
-      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/consistent-type-imports": ["error", { prefer: "type-imports" }],
+      "no-console": "error",
+      // DEV_NOTE: A file this long does more than one job. Split it by job; don't raise the number.
+      "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }],
     },
   },
 );

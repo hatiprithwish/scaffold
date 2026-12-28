@@ -31,5 +31,16 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.{test,spec}.ts"],
+    // DEV_NOTE: Tests reach a real Postgres over the network; several requests in one test exceed the 5s default
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
+    // DEV_NOTE: A request never ends its db client (withDb): in production the runtime closes the sockets. The test
+    // runtime cancels them instead, which postgres.js reports after the test has passed. Only that error is ignored.
+    onUnhandledError(error) {
+      const { message, stack } = error;
+      if (message === "Stream was cancelled." && stack?.includes("postgres/cf/polyfills")) {
+        return false;
+      }
+    },
   },
 });

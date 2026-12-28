@@ -9,7 +9,6 @@
 #   2. Add the secret value in GitHub → Settings → Environments → staging + production
 # ============================================================
 
-CLERK_PUBLISHABLE_KEY=  # runtime-only
 CLERK_SECRET_KEY=       # runtime-only
 
 CLOUDFLARE_API_TOKEN=   # ci-required

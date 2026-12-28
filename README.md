@@ -1,5 +1,15 @@
 ## Setup
 
+### Rename the project (first)
+
+Every worker name, URL and Sentry project is called `scaffold`. Rename them all at once, or the first push deploys over another project's workers. Use lowercase letters, digits and dashes:
+
+```bash
+git grep -lz scaffold | xargs -0 perl -pi -e 's/scaffold/my-app/g'
+```
+
+Then run `pnpm install` and `pnpm format`, and check that the `hatiprithwish.workers.dev` URLs match your Cloudflare subdomain.
+
 ### GitHub (deploy workflows)
 
 Create these in both the `staging` and `production` environments (Settings → Environments).
@@ -22,19 +32,18 @@ Create these in both the `staging` and `production` environments (Settings → E
 
 ### Frontend (`apps/web`)
 
-- Change worker name in `apps/web/wrangler.jsonc` and `package.json`
 - Copy `.env.example` and populate the secrets. You will need to create a Sentry project for this, although you can reuse the "Project Token" (Stored in Bitwarden).
 - Add secrets via `wrangler secret put <KEY_NAME>`
 
 ### Backend (`apps/backend`)
 
-- Change worker name in `apps/web/wrangler.jsonc` and `package.json`
 - Create a Neon project. Create a `dev` branch and a `test` branch alongside `main`
 - Create a Hyperdrive config pointing at the Neon `main` branch (use the direct, non-pooled connection string):
   `pnpm --filter backend exec wrangler hyperdrive create scaffold-db --connection-string="<neon-connection-string>"`
 - Replace every `REPLACE_WITH_HYPERDRIVE_ID` in `apps/backend/wrangler.jsonc` with the returned ID
 - Copy `apps/backend/.env.example` to `apps/backend/.env` and fill in `DATABASE_URL` (main), `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` (dev branch, used by `wrangler dev`) and `TEST_DATABASE_URL` (test branch, used by `pnpm --filter backend test`)
-- Copy `apps/backend/.dev.vars.example` to `apps/backend/.dev.vars` and fill in the Clerk keys
+- Replace every `REPLACE_WITH_CLERK_PUBLISHABLE_KEY` in `apps/backend/wrangler.jsonc` with that environment's Clerk publishable key (it is public)
+- Copy `apps/backend/.dev.vars.example` to `apps/backend/.dev.vars` and fill in `CLERK_SECRET_KEY`
 - Add secrets via `wrangler secret put <KEY_NAME>`
 - Run migrations: `pnpm --filter backend db:migrate` (main) and `pnpm --filter backend db:migrate:test` (test branch). For the dev branch, run `db:migrate` with `DATABASE_URL` pointed at it
 
@@ -60,12 +69,7 @@ pnpm dev
 - tailwind-merge — Merges Tailwind classes intelligently
 - tw-animate-css — Tailwind animation utilities
 - @phosphor-icons/react — Icon library
-- react-hook-form — Form handling
-- @hookform/resolvers — RHF validation resolvers
 - Zod — Schema validation & TypeScript types
-- @dnd-kit/core — Headless drag-and-drop
-- @dnd-kit/sortable — Sortable addon for dnd-kit
-- @dnd-kit/utilities — dnd-kit utilities
 - @clerk/tanstack-react-start — Clerk auth for TanStack Start
 - sonner — Toast notification library
 - @sentry/tanstackstart-react — Sentry error tracking

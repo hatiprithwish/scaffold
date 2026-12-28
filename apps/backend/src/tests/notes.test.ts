@@ -1,89 +1,85 @@
-import { env, createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import worker from "../index";
-// Declare env type for this test suite
-declare module "cloudflare:test" {
-  interface ProvidedEnv extends Env {}
+import { deleteTestUsers, send, signInAs, testClerkId } from "./harness";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import type * as Schemas from "@app/schemas";
+
+const USER = testClerkId();
+const OTHER_USER = testClerkId();
+
+afterAll(() => deleteTestUsers([USER, OTHER_USER]));
+beforeEach(() => signInAs(USER));
+
+async function createNote(note: Schemas.CreateNoteApiRequest["note"]) {
+  const res = await send("/notes", "POST", { note });
+  expect(res.status).toBe(201);
+  const { note: created } = await res.json<Schemas.CreateNoteApiResponse>();
+  if (!created) throw new Error("No note in the response");
+  return created;
 }
 
-const mockAuthenticateRequest = vi.fn().mockResolvedValue({
-  isSignedIn: true,
-  reason: null,
-  toAuth: () => ({
-    userId: "user_test123",
-    sessionClaims: { email: "test@example.com" },
-  }),
-});
+async function listIds() {
+  const { notes } = await (await send("/notes")).json<Schemas.GetNotesApiResponse>();
+  return notes?.map((note) => note.publicId);
+}
 
-// Mock Clerk authentication — real token verification needs network + valid keys
-vi.mock("@/providers/clerk", () => ({
-  default: {
-    getClerkClient: () => ({
-      authenticateRequest: mockAuthenticateRequest,
-    }),
-  },
-}));
+describe("notes", () => {
+  it("creates a note without exposing internal ids", async () => {
+    const note = await createNote({ title: "First", body: "Body" });
 
-// Mock logger to avoid logtape init overhead in tests
-vi.mock("@/providers/logger", () => ({
-  default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-  configureLogger: vi.fn().mockResolvedValue(undefined),
-  disposeLogger: vi.fn().mockResolvedValue(undefined),
-  withRequestContext: vi.fn().mockImplementation((_id, next) => next()),
-}));
-
-function makeRequest(path: string, method = "GET", body?: unknown) {
-  return new Request(`http://localhost${path}`, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: body ? JSON.stringify(body) : undefined,
+    expect(note).toMatchObject({ title: "First", body: "Body", noteStatusLabel: "Draft" });
+    expect(note).not.toHaveProperty("id");
+    expect(note).not.toHaveProperty("userId");
+    expect(await listIds()).toContain(note.publicId);
   });
-}
 
-describe("Notes routes (authenticated)", () => {
-  let ctx: ExecutionContext;
+  it("leaves an omitted field unchanged and clears a null one", async () => {
+    const { publicId } = await createNote({ title: "Before", body: "Keep me" });
 
-  beforeEach(() => {
-    ctx = createExecutionContext();
-    mockAuthenticateRequest.mockResolvedValue({
-      isSignedIn: true,
-      reason: null,
-      toAuth: () => ({
-        userId: "user_test123",
-        sessionClaims: { email: "test@example.com" },
-      }),
+    const renamed = await send(`/notes/${publicId}`, "PATCH", { note: { title: "After" } });
+    expect((await renamed.json<Schemas.UpdateNoteApiResponse>()).note).toMatchObject({
+      title: "After",
+      body: "Keep me",
+    });
+
+    const cleared = await send(`/notes/${publicId}`, "PATCH", { note: { body: null } });
+    expect((await cleared.json<Schemas.UpdateNoteApiResponse>()).note).toMatchObject({
+      title: "After",
+      body: null,
     });
   });
 
-  it("GET /notes returns 200", async () => {
-    const req = makeRequest("/notes");
-    const res = await worker.fetch(req, env, ctx);
-    await waitOnExecutionContext(ctx);
-    expect(res.status).toBe(200);
-  });
+  it("deletes, answers 404 for what is gone, and restores", async () => {
+    const { publicId } = await createNote({ title: "Delete me" });
 
-  it("POST /notes with valid body returns 201", async () => {
-    const req = makeRequest("/notes", "POST", {
-      note: { title: "Test note", body: "Hello world" },
-    });
-    const res = await worker.fetch(req, env, ctx);
-    await waitOnExecutionContext(ctx);
-    expect(res.status).toBe(201);
+    expect((await send(`/notes/${publicId}`, "DELETE")).status).toBe(200);
+    expect((await send(`/notes/${publicId}`)).status).toBe(404);
+    expect((await send(`/notes/${publicId}`, "DELETE")).status).toBe(404);
+    expect(await listIds()).not.toContain(publicId);
+
+    expect((await send(`/notes/${publicId}/restore`, "POST")).status).toBe(200);
+    expect((await send(`/notes/${publicId}`)).status).toBe(200);
   });
 });
 
-describe("Unauthenticated requests", () => {
-  it("GET /notes without auth returns 401", async () => {
-    mockAuthenticateRequest.mockResolvedValueOnce({
-      isSignedIn: false,
-      reason: "no-token",
-      toAuth: () => null,
-    });
+// DEV_NOTE: Every feature keeps this test: the user filter in the DAL is all that separates two users' data
+describe("another user's note", () => {
+  it("can't be read, listed, changed, deleted or restored", async () => {
+    const { publicId } = await createNote({ title: "Private" });
 
-    const ctx = createExecutionContext();
-    const req = makeRequest("/notes");
-    const res = await worker.fetch(req, env, ctx);
-    await waitOnExecutionContext(ctx);
-    expect(res.status).toBe(401);
+    signInAs(OTHER_USER);
+    expect(await listIds()).toEqual([]);
+    expect((await send(`/notes/${publicId}`)).status).toBe(404);
+    const patch = await send(`/notes/${publicId}`, "PATCH", { note: { title: "Mine now" } });
+    expect(patch.status).toBe(404);
+    expect((await send(`/notes/${publicId}`, "DELETE")).status).toBe(404);
+
+    signInAs(USER);
+    await send(`/notes/${publicId}`, "DELETE");
+    signInAs(OTHER_USER);
+    expect((await send(`/notes/${publicId}/restore`, "POST")).status).toBe(404);
+
+    signInAs(USER);
+    await send(`/notes/${publicId}/restore`, "POST");
+    const mine = await (await send(`/notes/${publicId}`)).json<Schemas.GetNoteApiResponse>();
+    expect(mine.note?.title).toBe("Private");
   });
 });

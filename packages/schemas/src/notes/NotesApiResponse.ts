@@ -16,3 +16,7 @@ export interface GetNotesApiResponse extends ApiResponse {
 export interface UpdateNoteApiResponse extends ApiResponse {
   note?: NoteWithStatus;
 }
+
+export interface RestoreNoteApiResponse extends ApiResponse {
+  note?: NoteWithStatus;
+}

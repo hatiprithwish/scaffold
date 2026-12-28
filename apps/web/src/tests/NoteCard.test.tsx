@@ -15,8 +15,7 @@ vi.mock("@/routes/_authenticated/notes/-data", () => ({
 }));
 
 const mockNote = {
-  id: 1,
-  userId: "user_test123",
+  publicId: "n_1",
   title: "Test Note",
   body: "This is the note body.",
   createdAt: new Date().toISOString(),
@@ -34,9 +33,9 @@ describe("NoteCard", () => {
     expect(screen.getByText("This is the note body.")).toBeInTheDocument();
   });
 
-  it("renders delete button", () => {
+  it("keeps the delete button outside the link, so deleting doesn't open the note", () => {
     render(<NoteCard note={mockNote as never} />);
-    expect(screen.getByRole("button", { name: /delete/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /delete/i }).closest("a")).toBeNull();
   });
 
   it("omits body section when body is null", () => {
