@@ -18,3 +18,8 @@ A changed decision gets a new entry. The old one is never edited, except its sta
 
 - The DAL never throws: it answers `isSuccess: false`, with a code such as `NotFound` when there is one. `Utility.statusFor` is the only place a code becomes a status; no code means 500.
 - Why: a database outage must not look like a missing row.
+
+## 0004 The API documentation is generated from the routes (Accepted)
+
+- Every route is a `createRoute`; the spec is public at `/openapi.json` and committed as `apps/backend/openapi.json`. A check fails when the two differ or a route is missing.
+- Why: hand-written API docs go stale, and a committed spec shows every API change in review.

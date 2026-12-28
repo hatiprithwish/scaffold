@@ -11,13 +11,13 @@ beforeEach(() => signInAs(USER));
 async function createNote(note: Schemas.CreateNoteApiRequest["note"]) {
   const res = await send("/notes", "POST", { note });
   expect(res.status).toBe(201);
-  const { note: created } = await res.json<Schemas.CreateNoteApiResponse>();
+  const { note: created } = await res.json<Schemas.NoteApiResponse>();
   if (!created) throw new Error("No note in the response");
   return created;
 }
 
 async function listIds() {
-  const { notes } = await (await send("/notes")).json<Schemas.GetNotesApiResponse>();
+  const { notes } = await (await send("/notes")).json<Schemas.NotesApiResponse>();
   return notes?.map((note) => note.publicId);
 }
 
@@ -35,13 +35,13 @@ describe("notes", () => {
     const { publicId } = await createNote({ title: "Before", body: "Keep me" });
 
     const renamed = await send(`/notes/${publicId}`, "PATCH", { note: { title: "After" } });
-    expect((await renamed.json<Schemas.UpdateNoteApiResponse>()).note).toMatchObject({
+    expect((await renamed.json<Schemas.NoteApiResponse>()).note).toMatchObject({
       title: "After",
       body: "Keep me",
     });
 
     const cleared = await send(`/notes/${publicId}`, "PATCH", { note: { body: null } });
-    expect((await cleared.json<Schemas.UpdateNoteApiResponse>()).note).toMatchObject({
+    expect((await cleared.json<Schemas.NoteApiResponse>()).note).toMatchObject({
       title: "After",
       body: null,
     });
@@ -79,7 +79,7 @@ describe("another user's note", () => {
 
     signInAs(USER);
     await send(`/notes/${publicId}/restore`, "POST");
-    const mine = await (await send(`/notes/${publicId}`)).json<Schemas.GetNoteApiResponse>();
+    const mine = await (await send(`/notes/${publicId}`)).json<Schemas.NoteApiResponse>();
     expect(mine.note?.title).toBe("Private");
   });
 });

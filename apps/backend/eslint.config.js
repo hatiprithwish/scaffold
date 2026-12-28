@@ -29,6 +29,11 @@ export default tseslint.config(
       "no-restricted-imports": [
         "error",
         { name: "zod", message: "Zod schemas and types live in packages/schemas." },
+        {
+          name: "@hono/zod-openapi",
+          importNames: ["z"],
+          message: "Zod schemas and types live in packages/schemas.",
+        },
       ],
     },
   },

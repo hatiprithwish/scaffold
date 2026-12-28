@@ -19,7 +19,7 @@ export class UsersQueries {
     return queryOptions({
       queryKey: UsersQueries.keys.me(),
       queryFn: ({ signal }) =>
-        apiClient<Schemas.GetUserDetailsApiResponse>("/users/me", getToken, { signal }),
+        apiClient<Schemas.UserApiResponse>("/users/me", getToken, { signal }),
     });
   }
 }
@@ -33,7 +33,7 @@ export function useSyncClerkUser() {
 
   return useMutation({
     mutationFn: () =>
-      apiClient<Schemas.SyncClerkUserApiResponse>("/users/clerk-sync", getToken, {
+      apiClient<Schemas.UserApiResponse>("/users/clerk-sync", getToken, {
         method: "POST",
       }),
     onSuccess: (response) => {
