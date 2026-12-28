@@ -11,7 +11,8 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [
-      cloudflare({ viteEnvironment: { name: "ssr" } }),
+      // DEV_NOTE: wrangler dev (the backend) takes the default 9229. Sharing it crashes `pnpm dev` now and then.
+      cloudflare({ viteEnvironment: { name: "ssr" }, inspectorPort: 9230 }),
       tanstackStart(),
       sentryTanstackStart({
         org: env.SENTRY_ORG,

@@ -15,10 +15,14 @@ export enum LogAction {
   // User
   GetUserDetails = "GetUserDetails",
 
+  // App
+  HandleRequest = "HandleRequest",
+
   // Notes
   CreateNote = "CreateNote",
   GetNoteDetails = "GetNoteDetails",
   ListNotes = "ListNotes",
   UpdateNote = "UpdateNote",
   DeleteNote = "DeleteNote",
+  RestoreNote = "RestoreNote",
 }

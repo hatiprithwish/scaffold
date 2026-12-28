@@ -1,7 +1,6 @@
-import type { UserRoleEnum } from "./UsersCommon";
+import type { User, UserBase } from "./UsersCommon";
 
-export interface SyncClerkUserDALRequest {
-  clerkId: string;
-  email: string;
-  role: UserRoleEnum;
-}
+export type UpsertUserDALRequest = UserBase;
+
+// checkAuth knows only the Clerk id; everything after it uses the internal id
+export type FindUserDALRequest = Pick<User, "clerkId"> | Pick<User, "id">;

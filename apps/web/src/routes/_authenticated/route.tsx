@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, Link } from "@tanstack/react-router";
 import { useAuth } from "@clerk/tanstack-react-start";
 import { useEffect, useRef } from "react";
 import { Button } from "@/shadcn/ui/button";
-import { useSyncClerkUser } from "@/data";
+import { useSyncClerkUser } from "@/data/users";
 
 export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,

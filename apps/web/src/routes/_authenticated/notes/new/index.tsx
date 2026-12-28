@@ -14,7 +14,7 @@ function NewNotePage() {
     <div className="mx-auto max-w-2xl p-6 flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">New note</h1>
       <NoteForm
-        currentTitle="New Note"
+        currentTitle=""
         currentBody={null}
         submitLabel="Create note"
         onSubmit={async (value) => {

@@ -3,7 +3,7 @@ import { CalendarBlankIcon } from "@phosphor-icons/react";
 import { Button } from "@/shadcn/ui/button";
 import { Calendar } from "@/shadcn/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shadcn/ui/popover";
-import { cn } from "@/lib/utils";
+import { cn } from "@/utils/tailwind";
 
 interface AppDatePickerProps {
   id?: string;

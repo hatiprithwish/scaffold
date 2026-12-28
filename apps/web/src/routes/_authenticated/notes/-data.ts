@@ -75,21 +75,44 @@ export function useUpdateNote() {
   });
 }
 
+// DEV_NOTE: No confirm dialog: a delete is undone from its toast (docs/ux.md, "Destructive actions")
 export function useDeleteNote() {
+  const { getToken } = useAuth();
+  const queryClient = useQueryClient();
+  const { mutate: restore } = useRestoreNote();
+
+  return useMutation({
+    mutationFn: (publicId: string) =>
+      apiClient<Schemas.ApiResponse>(`/notes/${publicId}`, getToken, { method: "DELETE" }),
+    onSuccess: async (_data, publicId) => {
+      toast("Note deleted", { action: { label: "Undo", onClick: () => restore(publicId) } });
+      // DEV_NOTE: The detail page may still be open, so its query is only marked stale: refetching it would flash a 404
+      await queryClient.invalidateQueries({
+        queryKey: NotesQueries.keys.detail(publicId),
+        refetchType: "none",
+      });
+      await queryClient.invalidateQueries({ queryKey: NotesQueries.keys.all(), exact: true });
+    },
+    onError: () => {
+      toast.error("Failed to delete note. Please try again.");
+    },
+  });
+}
+
+export function useRestoreNote() {
   const { getToken } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (publicId: string) =>
-      apiClient<void>(`/notes/${publicId}`, getToken, { method: "DELETE" }),
-    onSuccess: async (_data, publicId) => {
-      queryClient.removeQueries({ queryKey: NotesQueries.keys.detail(publicId) });
-      await queryClient.invalidateQueries({
-        queryKey: NotesQueries.keys.all(),
-      });
+      apiClient<Schemas.RestoreNoteApiResponse>(`/notes/${publicId}/restore`, getToken, {
+        method: "POST",
+      }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: NotesQueries.keys.all() });
     },
     onError: () => {
-      toast.error("Failed to delete note. Please try again.");
+      toast.error("Failed to restore note. Please try again.");
     },
   });
 }

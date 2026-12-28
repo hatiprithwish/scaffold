@@ -39,7 +39,8 @@ export function NoteForm({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        form.handleSubmit();
+        // DEV_NOTE: A failed save already showed the mutation's toast. The form stays open with what was typed.
+        form.handleSubmit().catch(() => undefined);
       }}
       className="flex flex-col gap-4"
     >

@@ -26,6 +26,10 @@ export default tseslint.config(
       ...reactXPlugin.configs.recommended.rules,
       ...reactHooksPlugin.configs.recommended.rules,
       "react-x/react-in-jsx-scope": "off",
+      "no-restricted-imports": [
+        "error",
+        { name: "zod", message: "Zod schemas and types live in packages/schemas." },
+      ],
       // DEV_NOTE: Form controls look like the app, never the browser (CLAUDE.md, "Form controls").
       "no-restricted-syntax": [
         "error",

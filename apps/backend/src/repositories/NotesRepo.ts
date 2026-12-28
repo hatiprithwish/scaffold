@@ -1,15 +1,18 @@
 import NotesDAL from "@/data-access-layer/NotesDAL";
+import type { DbClient } from "@/db/dbClient";
 import * as Schemas from "@app/schemas";
 
+// DEV_NOTE: Several DAL calls that must succeed together run in one db.transaction: pass `tx` to each, and throw
+// TxRollbackError (db/TxRollbackError.ts) when one answers isSuccess: false. See tests/transactions.test.ts.
 export default class NotesRepo {
   private dal: NotesDAL;
 
-  constructor(env: Env) {
-    this.dal = new NotesDAL(env);
+  constructor(db: DbClient) {
+    this.dal = new NotesDAL(db);
   }
 
   private withStatusLabel(note: Schemas.Note): Schemas.NoteWithStatus {
-    const { id: _id, ...rest } = note;
+    const { id: _id, userId: _userId, deletedAt: _deletedAt, ...rest } = note;
     return {
       ...rest,
       noteStatus: note.status,
@@ -17,64 +20,40 @@ export default class NotesRepo {
     };
   }
 
-  async createNote(params: Schemas.CreateNoteApiRequest & { userId: string }) {
-    const result = await this.dal.createNote({
-      userId: params.userId,
-      title: params.note.title,
-      body: params.note.body,
-    });
-    const response: Schemas.CreateNoteApiResponse = {
-      isSuccess: result.isSuccess,
-      message: result.message,
-    };
-    if (result.isSuccess && result.note) {
-      response.note = this.withStatusLabel(result.note);
-    }
-    return response;
+  private toApiResponse(result: Schemas.NoteDALResponse): Schemas.GetNoteApiResponse {
+    const { note, ...response } = result;
+    return note ? { ...response, note: this.withStatusLabel(note) } : response;
   }
 
-  async getNoteDetails(params: { userId: string; publicId: string }) {
-    const result = await this.dal.getNoteDetails(params);
-    const response: Schemas.GetNoteApiResponse = {
-      isSuccess: result.isSuccess,
-      message: result.message,
-    };
-    if (result.isSuccess && result.note) {
-      response.note = this.withStatusLabel(result.note);
-    }
-    return response;
+  async createNote(
+    params: Schemas.CreateNoteApiRequest & { userId: number },
+  ): Promise<Schemas.CreateNoteApiResponse> {
+    return this.toApiResponse(await this.dal.createNote({ userId: params.userId, ...params.note }));
   }
 
-  async getNotes(params: { userId: string }) {
-    const result = await this.dal.getNotes(params);
-    const response: Schemas.GetNotesApiResponse = {
-      isSuccess: result.isSuccess,
-      message: result.message,
-    };
-    if (result.isSuccess && result.notes) {
-      response.notes = result.notes.map((note) => this.withStatusLabel(note));
-    }
-    return response;
+  async getNoteDetails(params: Schemas.FindNoteDALRequest): Promise<Schemas.GetNoteApiResponse> {
+    return this.toApiResponse(await this.dal.getNoteDetails(params));
   }
 
-  async updateNote(params: Schemas.UpdateNoteApiRequest & { userId: string; publicId: string }) {
-    const result = await this.dal.updateNote({
-      publicId: params.publicId,
-      userId: params.userId,
-      title: params.note.title ?? null,
-      body: params.note.body ?? null,
-    });
-    const response: Schemas.UpdateNoteApiResponse = {
-      isSuccess: result.isSuccess,
-      message: result.message,
-    };
-    if (result.isSuccess && result.note) {
-      response.note = this.withStatusLabel(result.note);
-    }
-    return response;
+  async getNotes(params: { userId: number }): Promise<Schemas.GetNotesApiResponse> {
+    const { notes, ...response } = await this.dal.getNotes(params);
+    return notes
+      ? { ...response, notes: notes.map((note) => this.withStatusLabel(note)) }
+      : response;
   }
 
-  async deleteNote(params: { userId: string; publicId: string }) {
+  async updateNote(
+    params: Schemas.UpdateNoteApiRequest & Schemas.FindNoteDALRequest,
+  ): Promise<Schemas.UpdateNoteApiResponse> {
+    const { note, ...target } = params;
+    return this.toApiResponse(await this.dal.updateNote({ ...target, ...note }));
+  }
+
+  async deleteNote(params: Schemas.FindNoteDALRequest): Promise<Schemas.ApiResponse> {
     return await this.dal.deleteNote(params);
+  }
+
+  async restoreNote(params: Schemas.FindNoteDALRequest): Promise<Schemas.RestoreNoteApiResponse> {
+    return this.toApiResponse(await this.dal.restoreNote(params));
   }
 }

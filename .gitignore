@@ -5,6 +5,5 @@ dist/
 .env.local
 .env.*.local
 *.tsbuildinfo
-routeTree.gen.ts
 .dev.vars
 .tanstack/

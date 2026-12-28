@@ -1,73 +1,48 @@
 import { eq } from "drizzle-orm";
-import getDbClient, { type DbClient } from "@/db/dbClient";
+import type { DbClient, DbExecutor } from "@/db/dbClient";
 import { users } from "@/db/tables";
 import * as Schemas from "@app/schemas";
-import AppLogger from "@/providers/logger";
 import Utility from "@/utils/Utility";
+import { failed, notFound } from "./dalResponses";
 
 export default class UsersDAL {
   private db: DbClient;
 
-  constructor(env: Env) {
-    this.db = getDbClient(env);
+  constructor(db: DbClient) {
+    this.db = db;
   }
 
-  async getUserDetails(params: { clerkId: string }) {
-    const response: Schemas.GetUserDetailsApiResponse = {
-      isSuccess: false,
-    };
+  async getUserDetails(params: Schemas.FindUserDALRequest, tx?: DbExecutor) {
+    const response: Schemas.UserDALResponse = { isSuccess: false };
 
     try {
-      const [user] = await this.db
+      const [user] = await (tx ?? this.db)
         .select()
         .from(users)
-        .where(eq(users.clerkId, params.clerkId))
+        .where("id" in params ? eq(users.id, params.id) : eq(users.clerkId, params.clerkId))
         .limit(1);
-
       if (!user) {
-        const message = "User not found";
-        AppLogger.error({
-          category: Schemas.LogCategory.DAL,
-          action: Schemas.LogAction.GetUserDetails,
-          message,
-          metadata: params,
-        });
-        response.message = message;
-        return response;
+        return notFound(response, Schemas.LogAction.GetUserDetails, "User not found", params);
       }
 
       response.isSuccess = true;
       response.message = "User details fetched successfully";
-      response.user = {
-        publicId: user.publicId,
-        clerkId: user.clerkId,
-        email: user.email,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt,
-        role: user.role,
-      };
+      response.user = user;
+      return response;
     } catch (error) {
       const message = "Unknown error in fetching user details";
-      AppLogger.error({
-        category: Schemas.LogCategory.DAL,
-        action: Schemas.LogAction.GetUserDetails,
-        message,
-        error,
-        metadata: params,
-      });
-      response.message = message;
+      return failed(response, Schemas.LogAction.GetUserDetails, message, error, params);
     }
-    return response;
   }
 
-  async upsertUser(params: Schemas.SyncClerkUserApiRequest) {
-    const response: Schemas.SyncClerkUserApiResponse = {
-      isSuccess: false,
-    };
+  // DEV_NOTE: Creates the user, or refreshes the email. clerk_id is the only identity: email is not unique, since Clerk
+  // lets an address move from one account to another.
+  async upsertUser(params: Schemas.UpsertUserDALRequest, tx?: DbExecutor) {
+    const response: Schemas.UserDALResponse = { isSuccess: false };
+
     try {
       const now = new Date();
-
-      await this.db
+      const [user] = await (tx ?? this.db)
         .insert(users)
         .values({
           publicId: Utility.generatePublicId(),
@@ -75,46 +50,20 @@ export default class UsersDAL {
           email: params.email,
           role: params.role,
           createdAt: now,
-          updatedAt: now,
         })
         .onConflictDoUpdate({
           target: users.clerkId,
-          set: {
-            email: params.email,
-            updatedAt: now,
-          },
-        });
-
-      const userDetailsResponse = await this.getUserDetails({
-        clerkId: params.clerkId,
-      });
-
-      if (!userDetailsResponse.user) {
-        const message = "Failed to fetch user after upsert";
-        AppLogger.error({
-          category: Schemas.LogCategory.DAL,
-          action: Schemas.LogAction.SyncClerkUser,
-          message,
-          metadata: params,
-        });
-        response.message = message;
-        return response;
-      }
+          set: { email: params.email, updatedAt: now },
+        })
+        .returning();
 
       response.isSuccess = true;
       response.message = "User synced successfully";
-      response.user = userDetailsResponse.user;
+      response.user = user;
+      return response;
     } catch (error) {
       const message = "Unknown error in syncing clerk user";
-      AppLogger.error({
-        category: Schemas.LogCategory.DAL,
-        action: Schemas.LogAction.SyncClerkUser,
-        message,
-        error,
-        metadata: params,
-      });
-      response.message = message;
+      return failed(response, Schemas.LogAction.SyncClerkUser, message, error, params);
     }
-    return response;
   }
 }

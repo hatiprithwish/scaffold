@@ -4,33 +4,29 @@ import checkAuth from "@/middlewares/AuthMiddleware";
 import ClerkProvider from "@/providers/clerk";
 import type AppContext from "@/config/AppContext";
 import * as Schemas from "@app/schemas";
+import Utility from "@/utils/Utility";
 
 const UsersRoutes = new Hono<AppContext>();
 
 UsersRoutes.post("/clerk-sync", checkAuth, async (c) => {
   const clerkId = c.get("clerkUserId");
+  const clerkUser = await ClerkProvider.getClerkClient(c.env).users.getUser(clerkId);
 
-  const clerk = ClerkProvider.getClerkClient(c.env);
-  const clerkUser = await clerk.users.getUser(clerkId);
-  const email = clerkUser.emailAddresses[0]?.emailAddress ?? "";
-
-  const repo = new UsersRepo(c.env);
+  const repo = new UsersRepo(c.get("db"));
   const response = await repo.syncClerkUser({
     clerkId,
-    email,
+    email: Utility.getPrimaryEmail(clerkUser),
     role: Schemas.UserRoleEnum.User,
   });
 
-  return c.json(response, response.isSuccess ? 200 : 500);
+  return c.json(response, Utility.statusFor(response));
 });
 
 UsersRoutes.get("/me", checkAuth, async (c) => {
-  const clerkId = c.get("clerkUserId");
+  const repo = new UsersRepo(c.get("db"));
+  const response = await repo.getUserDetails({ userId: c.get("userId") });
 
-  const repo = new UsersRepo(c.env);
-  const response = await repo.getUserDetails({ clerkId });
-
-  return c.json(response, response.isSuccess ? 200 : 404);
+  return c.json(response, Utility.statusFor(response));
 });
 
 export default UsersRoutes;

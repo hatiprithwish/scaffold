@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shadcn/ui/select";
-import { cn } from "@/lib/utils";
+import { cn } from "@/utils/tailwind";
 
 export interface AppSelectOption {
   value: string;

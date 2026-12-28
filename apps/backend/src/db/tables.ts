@@ -11,12 +11,11 @@ export const users = table(
     email: t.text().notNull(),
     role: t.text().$type<Schemas.UserRoleEnum>().notNull(),
     createdAt: t.timestamp("created_at", { mode: "date", withTimezone: true }).notNull(),
-    updatedAt: t.timestamp("updated_at", { mode: "date", withTimezone: true }).notNull(),
+    updatedAt: t.timestamp("updated_at", { mode: "date", withTimezone: true }),
   },
   (table) => [
     t.uniqueIndex("UNQ_users_public_id").on(table.publicId),
     t.uniqueIndex("UNQ_users_clerk_id").on(table.clerkId),
-    t.uniqueIndex("UNQ_users_email").on(table.email),
   ],
 );
 
@@ -25,12 +24,16 @@ export const notes = table(
   {
     id: t.integer().primaryKey().generatedAlwaysAsIdentity(),
     publicId: t.text("public_id").notNull(),
-    userId: t.text("user_id").notNull(),
+    userId: t
+      .integer("user_id")
+      .notNull()
+      .references(() => users.id),
     title: t.text().notNull(),
     body: t.text(),
     status: t.integer().$type<Schemas.NoteStatusIntEnum>().notNull().default(1), // NoteStatusIntEnum.Draft
     createdAt: t.timestamp("created_at", { mode: "date", withTimezone: true }).notNull(),
     updatedAt: t.timestamp("updated_at", { mode: "date", withTimezone: true }),
+    deletedAt: t.timestamp("deleted_at", { mode: "date", withTimezone: true }),
   },
   (table) => [
     t.uniqueIndex("UNQ_notes_public_id").on(table.publicId),

@@ -5,7 +5,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import appCss from "../styles.css?url";
 import type { ReactNode } from "react";
 import { Toaster } from "../shadcn/ui/sonner";
-import { ThemeProvider } from "../providers/ThemeProvider";
+import { ThemeProvider, useTheme } from "../providers/ThemeProvider";
 import FeedbackButton from "@/components/feedback/FeedbackButton";
 
 interface RouterContext {
@@ -20,12 +20,16 @@ function RootDocument({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
-        <Toaster />
         <FeedbackButton />
         <Scripts />
       </body>
     </html>
   );
+}
+
+// DEV_NOTE: shadcn's Toaster reads next-themes, which this app doesn't use, so our theme is passed in
+function ThemedToaster() {
+  return <Toaster theme={useTheme().theme} />;
 }
 
 function RootErrorComponent({ error }: { error: unknown }) {
@@ -60,6 +64,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
         >
           <Outlet />
         </ClerkProvider>
+        <ThemedToaster />
       </ThemeProvider>
     </RootDocument>
   ),

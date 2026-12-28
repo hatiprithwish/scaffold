@@ -1,7 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/figtree";
 @import "@fontsource-variable/ibm-plex-sans";
 
 @custom-variant dark (&:is(.dark *));
@@ -131,6 +130,14 @@
   }
   html {
     @apply font-sans;
+  }
+  /* DEV_NOTE: 44px touch targets on touch screens, whatever a button's size prop says (docs/ux.md) */
+  @media (pointer: coarse) {
+    button,
+    [data-slot="button"] {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+    }
   }
 }
 

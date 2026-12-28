@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { UsersQueries, useSyncClerkUser } from "@/data";
+import { UsersQueries, useSyncClerkUser } from "@/data/users";
 
 const { mockApiClient, mockCapture } = vi.hoisted(() => ({
   mockApiClient: vi.fn(),
@@ -30,7 +30,7 @@ beforeEach(() => {
   mockCapture.mockReset();
 });
 
-// DEV_NOTE: The shared data layer (src/data/index.ts): the signed-in user, read by the app shell and any route
+// DEV_NOTE: Shared data (src/data/users.ts): the signed-in user, read by the app shell and any route
 describe("useSyncClerkUser", () => {
   it("posts clerk-sync and caches the user as me", async () => {
     const response = { isSuccess: true, user: { publicId: "u_1" } };

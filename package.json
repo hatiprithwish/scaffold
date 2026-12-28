@@ -3,13 +3,16 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "pnpm --parallel --filter web --filter backend dev",
     "dev:backend": "pnpm --filter backend dev",
     "dev:web": "pnpm --filter web dev",
     "build:backend": "pnpm --filter backend build",
     "build:web": "pnpm --filter web build",
-    "lint": "pnpm -r lint",
+    "lint": "pnpm -r lint && eslint scripts --max-warnings 0",
     "lint:fix": "pnpm -r lint:fix",
     "typecheck": "pnpm -r typecheck",
+    "docs:check": "node scripts/docs-check.ts",
+    "adr:new": "node scripts/adr-new.ts",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
     "prepare": "husky"
